@@ -47,6 +47,7 @@ local command=button(menu,"COMMAND ZOMBIES",UDim2.fromOffset(192,53),UDim2.fromO
 command.TextSize=13
 local queueLabel=label(menu,"Choose a mode to ready up.",UDim2.fromOffset(398,36),UDim2.fromOffset(26,451),14,palette.Muted)
 local cancel=button(menu,"CANCEL QUEUE",UDim2.fromOffset(398,38),UDim2.fromOffset(26,492));cancel.Visible=false
+local closeMenu=button(menu,"X",UDim2.fromOffset(36,36),UDim2.fromOffset(392,16));closeMenu.TextSize=15
 local explore=button(menu,"Explore lobby",UDim2.fromOffset(192,37),UDim2.fromOffset(26,541));explore.TextSize=13
 local watch=button(menu,"Watch the lawn",UDim2.fromOffset(192,37),UDim2.fromOffset(232,541));watch.TextSize=13
 local menuButton=button(gui,"MENU",UDim2.fromOffset(86,36),UDim2.fromOffset(16,14));menuButton.TextSize=12
@@ -119,7 +120,9 @@ local function preview(parent,id,kind)
  local viewport=make("ViewportFrame",parent,{Size=UDim2.new(1,0,0,75),Position=UDim2.fromOffset(0,17),BackgroundTransparency=1,Ambient=C(199,204,194),LightColor=C(255,239,201),LightDirection=Vector3.new(-1,-1,-1)})
  local world=make("WorldModel",viewport)
  local clone=source:Clone();clone.Parent=world;clone:PivotTo(CFrame.identity)
- local cam=make("Camera",viewport,{CFrame=CFrame.lookAt(Vector3.new(10,6,12),Vector3.new(0,1,0)),FieldOfView=34})
+ -- Defenders face +X and zombies face -X, so look at each from the front.
+ local side=kind=="Enemies" and -1 or 1
+ local cam=make("Camera",viewport,{CFrame=CFrame.lookAt(Vector3.new(12.5*side,7.5,13.5),Vector3.new(0,2.5,0)),FieldOfView=40})
  viewport.CurrentCamera=cam
 end
 local function buildCards()
@@ -190,6 +193,7 @@ defend.Activated:Connect(function() remotes.RequestQueue:FireServer({Mode="Versu
 command.Activated:Connect(function() remotes.RequestQueue:FireServer({Mode="Versus",Role="Commander"}) end)
 cancel.Activated:Connect(function() remotes.RequestLeave:FireServer() end)
 explore.Activated:Connect(function() menu.Visible=false;hud.Visible=false;cameraTo("Explore") end)
+closeMenu.Activated:Connect(function() menu.Visible=false;hud.Visible=false;cameraTo("Explore") end)
 watch.Activated:Connect(function() menu.Visible=false;hud.Visible=true;shop.Visible=false;hint.Text="Watching the lawn • Open MENU to join a queue.";cameraTo("Board") end)
 menuButton.Activated:Connect(function()
  if role~="Lobby" then remotes.RequestLeave:FireServer()
@@ -257,6 +261,7 @@ local highlight=make("Highlight",workspace,{Name="PlacementPreview",FillTranspar
 local uiTime=0
 Run.RenderStepped:Connect(function(dt)
  uiTime+=dt
+ menuButton.Visible=not menu.Visible
  local focus=Lighting:FindFirstChild("LobbyFocus")
  if focus then focus.Enabled=fx and cameraMode=="Lobby" and menu.Visible end
  if cameraMode=="Lobby" then

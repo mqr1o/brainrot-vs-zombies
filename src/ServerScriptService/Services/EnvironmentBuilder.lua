@@ -62,8 +62,8 @@ local function gate(parent,x,title,sub,color,mode,role)
 	local prompt=Instance.new("ProximityPrompt")
 	prompt.ActionText="Join "..sub;prompt.ObjectText=title;prompt.MaxActivationDistance=16
 	prompt.RequiresLineOfSight=false;prompt.Parent=portal
-	sign(parent,title,V(x,23,z),color,270)
-	sign(parent,sub,V(x,19.5,z),C(245,232,195),220)
+	sign(parent,title,V(x,27,z),color,270)
+	sign(parent,sub,V(x,23.5,z),C(245,232,195),220)
 end
 
 function Environment.Build()
@@ -113,7 +113,7 @@ function Environment.Build()
 	gate(scene,-146,"CO-OP","Defend together",C(124,221,164),"Coop","Defender")
 	gate(scene,-104,"VERSUS","Defender",C(248,203,112),"Versus","Defender")
 	gate(scene,-62,"VERSUS","Zombie commander",C(199,151,239),"Versus","Commander")
-	sign(scene,"BRAINROT vs ZOMBIES",V(-104,29,-48),C(255,233,183),640)
+	sign(scene,"BRAINROT vs ZOMBIES",V(-104,34,-48),C(255,233,183),640)
 	for _,x in ipairs({-164,-124,-84,-44}) do lamp(scene,x,17) end
 	for _,x in ipairs({-175,-30}) do for _,z in ipairs({-57,55}) do tree(scene,x,z,1.2) end end
 	-- Drifting pollen over the plaza and fireflies over the graveyard.
@@ -140,7 +140,7 @@ function Environment.Build()
 		podium.CFrame*=CFrame.Angles(0,0,math.pi/2)
 		local model=Factory.Create(def,"Defenders",CFrame.new(x,4,43)*CFrame.Angles(0,math.pi/2,0))
 		model.Name="Showcase_"..def.Id;model.Parent=scene
-		sign(scene,def.Name,V(x,11,43),C(255,239,204),160)
+		sign(scene,def.Name,V(x,14.5,43),C(255,239,204),160)
 	end
 
 	local board=MapBuilder.Build()

@@ -3,6 +3,7 @@
 local ServerStorage = game:GetService("ServerStorage")
 local Factory = {}
 local C = Color3.fromRGB
+local BUILT_IN_SCALE = 1.55
 local white, dark, sole = C(247,240,220), C(27,36,36), C(238,232,207)
 
 local function part(parent, name, size, pos, color, shape, angles, material)
@@ -200,15 +201,20 @@ function Factory.Create(def,kind,origin)
 	local visual=imported(def,kind) or Instance.new("Model")
 	if not visual.Parent and #visual:GetChildren()==0 then
 		if kind=="Enemies" then zombie(visual,def) else (builders[def.Id] or builders.TungWarrior)(visual) end
+		-- The built-in characters are authored small; scale them to read well on
+		-- 16-stud lawn tiles while keeping their feet on the ground (y = -1.8).
+		visual.WorldPivot=CFrame.identity
+		visual:ScaleTo(BUILT_IN_SCALE)
+		visual:PivotTo(CFrame.new(0,1.8*(BUILT_IN_SCALE-1),0))
 	end
 	visual.Name="Visual"
 	visual.Parent=model
 	-- Soft contact shadow so every mob sits on the lawn instead of floating.
-	local shadow=part(model,"GroundShadow",v(.1,4.6,4.6),v(0,-1.72,0),C(18,30,22),cylinder,upright)
+	local shadow=part(model,"GroundShadow",v(.1,6.4,6.4),v(0,-1.72,0),C(18,30,22),cylinder,upright)
 	shadow.Transparency=.62;shadow.CastShadow=false
 	if kind=="Defenders" then
 		local rarity={Common=C(176,214,150),Rare=C(120,190,255),Epic=C(205,140,255),Legendary=C(255,206,96)}
-		local ring=part(model,"RarityRing",v(.08,5.4,5.4),v(0,-1.76,0),rarity[def.Rarity or "Common"] or rarity.Common,cylinder,upright,Enum.Material.Neon)
+		local ring=part(model,"RarityRing",v(.08,7.6,7.6),v(0,-1.76,0),rarity[def.Rarity or "Common"] or rarity.Common,cylinder,upright,Enum.Material.Neon)
 		ring.Transparency=.55;ring.CastShadow=false
 	end
 	model:SetAttribute("Archetype",def.Id)

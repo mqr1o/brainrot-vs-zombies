@@ -129,8 +129,8 @@ end
 
 local function attachEnemyHealthGui(part, displayName)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(120, 36)
-	gui.StudsOffset = Vector3.new(0, 4, 0)
+	gui.Size = UDim2.fromOffset(78, 30)
+	gui.StudsOffset = Vector3.new(0, 6.5, 0)
 	gui.AlwaysOnTop = true
 	gui.Parent = part
 
@@ -145,7 +145,7 @@ local function attachEnemyHealthGui(part, displayName)
 	nameLabel.Parent = gui
 
 	local barBg = Instance.new("Frame")
-	barBg.Size = UDim2.new(1, 0, 0, 10)
+	barBg.Size = UDim2.new(1, 0, 0, 7)
 	barBg.Position = UDim2.new(0, 0, 0, 20)
 	barBg.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 	barBg.BorderSizePixel = 0

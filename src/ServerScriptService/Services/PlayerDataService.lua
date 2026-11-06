@@ -28,7 +28,16 @@ local AUTOSAVE_INTERVAL = 120 -- seconds
 local MAX_RETRIES = 3
 local RETRY_BACKOFF_BASE = 1.5 -- seconds
 
-local playerDataStore = DataStoreService:GetDataStore(DATASTORE_NAME)
+-- GetDataStore throws on a place that has never been published (and in
+-- Studio without API access). A throw here would stop Bootstrap before the
+-- match loop starts, so treat it as "no persistence" instead.
+local storeOk, playerDataStore = pcall(function()
+	return DataStoreService:GetDataStore(DATASTORE_NAME)
+end)
+if not storeOk then
+	warn("PlayerDataService: DataStore unavailable (" .. tostring(playerDataStore) .. "); progress will not save this session.")
+	playerDataStore = nil
+end
 
 -- In-memory cache: [userId] = { data = {...}, sessionId = "...", loaded = bool, dirty = bool }
 local _sessions = {}
@@ -89,6 +98,9 @@ function PlayerDataService.Load(player)
 	local userId = player.UserId
 	local key = "Player_" .. userId
 	local mySessionId = HttpService:GenerateGUID(false)
+	if not playerDataStore then
+		return false, "DataStoreUnavailable"
+	end
 
 	local ok, result = withRetry(function()
 		return playerDataStore:UpdateAsync(key, function(oldData)
@@ -177,7 +189,7 @@ function PlayerDataService.Save(player)
 	if not session.dirty then
 		return true -- nothing changed, skip the write
 	end
-	if session.sessionId == "StudioFallback" then
+	if session.sessionId == "StudioFallback" or session.sessionId == "Unsaved" or not playerDataStore then
 		-- No real DataStore session to write back to; see PlayerDataService.Init.
 		session.dirty = false
 		return true
@@ -229,10 +241,13 @@ end
 
 -- Called once from Bootstrap to wire up lifecycle hooks.
 function PlayerDataService.Init()
-	Players.PlayerAdded:Connect(function(player)
+	local function onPlayerAdded(player)
 		local ok, reasonOrData = PlayerDataService.Load(player)
 		if not ok then
-			if RunService:IsStudio() then
+			if not playerDataStore and not RunService:IsStudio() then
+				-- No DataStore at all on this server: play unsaved rather than kick everyone.
+				_sessions[player.UserId] = { data = defaultData(), sessionId = "Unsaved", loaded = true, dirty = false }
+			elseif RunService:IsStudio() then
 				-- DataStoreService is disabled by default in Studio (Game
 				-- Settings > Security > "Enable Studio Access to API
 				-- Services"), so PlayerDataService.Load fails here on every
@@ -254,7 +269,11 @@ function PlayerDataService.Init()
 				player:Kick("There was a problem loading your save data. Please rejoin in a moment.")
 			end
 		end
-	end)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in ipairs(Players:GetPlayers()) do
+		task.spawn(onPlayerAdded, player)
+	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		PlayerDataService.Release(player)

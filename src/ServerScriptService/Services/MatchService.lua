@@ -1,5 +1,6 @@
 -- One lawn per server, with explicit queues and server-owned round membership.
 local Players=game:GetService("Players")
+local RunService=game:GetService("RunService")
 local RS=game:GetService("ReplicatedStorage")
 local Config=require(RS.Shared.MatchConfig)
 local Versus=require(RS.Shared.VersusConfig)
@@ -16,6 +17,10 @@ local queues,sendTimes={},{}
 local phase,mode,wave,health,remaining="Lobby","Coop",0,Config.StartingBaseHealth,0
 local forfeit=nil
 local serial=0
+-- Studio-only practice: set Workspace attribute SoloVersus=true and a lone
+-- player can queue either versus side; a bot (UserId -1) takes the other seat.
+local BOT_ID=-1
+local function soloVersus() return RunService:IsStudio() and workspace:GetAttribute("SoloVersus")==true end
 local function tell(player,message)
  Net.FireClient("ActionFeedback",player,{Success=false,Message=message})
 end
@@ -88,7 +93,10 @@ local function leave(player)
  end
  -- Only send people home who were actually on the lawn; cancelling a queue
  -- while exploring the lobby shouldn't teleport you back to spawn.
- if role or player:GetAttribute("MatchRole")~="Lobby" then setRole(player,"Lobby") end
+ if role or player:GetAttribute("MatchRole")~="Lobby" then
+  setRole(player,"Lobby")
+  if player.Parent then Net.FireClient("ActionFeedback",player,{Success=true,Message=mode=="Versus" and "You left the match. Your opponent takes the win." or "You left the round."}) end
+ end
  broadcast()
 end
 local function candidates()
@@ -102,6 +110,10 @@ local function candidates()
  for _,list in ipairs({coop,defenders,commanders}) do table.sort(list,function(a,b) return a.Order<b.Order end) end
  if #defenders>0 and #commanders>0 then
   return "Versus",{[defenders[1].Player.UserId]="Defender",[commanders[1].Player.UserId]="Commander"}
+ end
+ if soloVersus() then
+  if #defenders>0 then return "Versus",{[defenders[1].Player.UserId]="Defender",[BOT_ID]="Commander"} end
+  if #commanders>0 then return "Versus",{[commanders[1].Player.UserId]="Commander",[BOT_ID]="Defender"} end
  end
  if #coop>0 then
   local members={}
@@ -168,6 +180,30 @@ local function runRound(roundMode,members)
  phase="InProgress";State.Active=true
  if mode=="Versus" then
   wave=1;remaining=Versus.Duration
+  if members[BOT_ID]=="Commander" then
+   -- Practice commander: same Dread income, costs and caps as a real player.
+   local generation=State.Generation
+   task.spawn(function()
+    local dread,last=Versus.StartingDread,{}
+    while State.Active and State.Generation==generation do
+     task.wait(1)
+     dread=math.min(Versus.MaxDread,dread+Versus.DreadPerSecond)
+     local options={}
+     for id,def in pairs(Versus.Enemies) do
+      if def.Cost<=dread and os.clock()-(last[id] or -math.huge)>=def.Cooldown then table.insert(options,id) end
+     end
+     if #options>0 and math.random()<.45 then
+      local id=options[math.random(#options)]
+      local count=Enemies.ById[id].SpawnGroupSize or 1
+      if Waves.GetEnemyCount()+count<=Versus.MaxEnemies then
+       dread-=Versus.Enemies[id].Cost;last[id]=os.clock()
+       local lane=math.random(1,Grid.Lanes)
+       for _=1,count do Waves.SpawnEnemy(id,lane) end
+      end
+     end
+    end
+   end)
+  end
   while remaining>0 and health>0 and not forfeit and hasBothRoles() do task.wait(1);remaining-=1;broadcast() end
   local winner=forfeit or (health<=0 and "Commander" or "Defender")
   finish(winner,false)
