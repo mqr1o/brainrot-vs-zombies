@@ -16,6 +16,7 @@ local Match={}
 local queues,sendTimes={},{}
 local phase,mode,wave,health,remaining="Lobby","Coop",0,Config.StartingBaseHealth,0
 local forfeit=nil
+local startedAt=0 -- os.clock() when the current round went live
 local serial=0
 -- Studio-only practice: set Workspace attribute SoloVersus=true and a lone
 -- player can queue either versus side; a bot (UserId -1) takes the other seat.
@@ -138,6 +139,9 @@ local function finish(winner,aborted)
   if player then
    local won=entry.Role==winner
    local coins=aborted and 0 or won and Config.CoinsOnVictory or math.max(0,wave-1)*Config.CoinsOnDefeatPerWaveSurvived
+   -- A versus match decided by an early forfeit pays nothing, so a second
+   -- account can't be used to farm instant wins.
+   if mode=="Versus" and os.clock()-startedAt<45 then coins=0 end
    local data=Data.Get(player)
    if data and not aborted then
     data.Coins=(data.Coins or 0)+coins
@@ -177,7 +181,7 @@ local function runRound(roundMode,members)
   remaining=i;broadcast();task.wait(1)
   if next(State.Participants)==nil or (mode=="Versus" and not hasBothRoles()) then finish(nil,true);return end
  end
- phase="InProgress";State.Active=true
+ phase="InProgress";State.Active=true;startedAt=os.clock()
  if mode=="Versus" then
   wave=1;remaining=Versus.Duration
   if members[BOT_ID]=="Commander" then

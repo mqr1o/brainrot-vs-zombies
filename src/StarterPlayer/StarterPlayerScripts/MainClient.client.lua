@@ -7,6 +7,7 @@ local GuiService=game:GetService("GuiService")
 local Lighting=game:GetService("Lighting")
 local Debris=game:GetService("Debris")
 local setMood
+local refreshCoins
 local Units=require(RS.Shared.UnitDefinitions)
 local Enemies=require(RS.Shared.EnemyDefinitions)
 local Versus=require(RS.Shared.VersusConfig)
@@ -381,9 +382,17 @@ remotes.UnitPlaced.OnClientEvent:Connect(function(d)
 end)
 player.CharacterAdded:Connect(function() if cameraMode=="Explore" then task.defer(function() cameraTo("Explore") end) end end)
 cameraTo("Lobby")
+-- Save data can take a few seconds to load, so retry briefly.
+refreshCoins=function()
+ for _=1,4 do
+  local loaded,result=pcall(function() return remotes.GetPlayerData:InvokeServer() end)
+  if loaded and result and result.success and result.playerData then coinsLabel.Text=tostring(result.playerData.Coins or 0).." COINS";return end
+  task.wait(3)
+ end
+end
+remotes.MatchEnded.OnClientEvent:Connect(function() task.delay(1,refreshCoins) end)
 task.spawn(function()
  local ok,data=pcall(function() return remotes.GetSessionState:InvokeServer() end)
  if ok and data then updateMatch(data.Match);updateQueue(data.Lobby);balance=data.Aura or 0 end
- local loaded,result=pcall(function() return remotes.GetPlayerData:InvokeServer() end)
- if loaded and result and result.playerData then coinsLabel.Text=tostring(result.playerData.Coins or 0).." COINS" end
+ refreshCoins()
 end)

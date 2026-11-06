@@ -29,6 +29,7 @@ local RATE_LIMITS = {
 	RequestSellUnit = { maxTokens = 5, refillPerSecond = 2 },
 	RequestUpgradeUnit = { maxTokens = 5, refillPerSecond = 1 },
 	RequestSetLoadout = { maxTokens = 3, refillPerSecond = 0.5 },
+	GetPlayerData = { maxTokens = 4, refillPerSecond = 0.5 },
 	RequestPurchasePrompt = { maxTokens = 5, refillPerSecond = 1 },
 }
 

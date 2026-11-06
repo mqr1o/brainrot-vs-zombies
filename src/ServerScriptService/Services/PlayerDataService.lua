@@ -19,6 +19,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
+local Net = require(game:GetService("ReplicatedStorage").Modules.Net)
 
 local PlayerDataService = {}
 
@@ -271,6 +272,24 @@ function PlayerDataService.Init()
 		end
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
+
+	-- Clients only ever get a read-only summary of their own save, never the
+	-- raw table (session ids, server job ids, purchase records stay server-side).
+	Net.OnInvoke("GetPlayerData", function(player)
+		local data = PlayerDataService.Get(player)
+		if not data then
+			return { success = false, error = "NotLoaded" }
+		end
+		local stats = data.Statistics or {}
+		return { success = true, playerData = {
+			Coins = data.Coins or 0,
+			Statistics = { MatchesPlayed = stats.MatchesPlayed or 0, Victories = stats.Victories or 0, HighestWave = stats.HighestWave or 0 },
+		} }
+	end)
+	-- Loadouts aren't part of this build; answer instead of leaving callers hanging.
+	Net.OnInvoke("RequestSetLoadout", function()
+		return { success = false, error = "NotAvailable" }
+	end)
 	for _, player in ipairs(Players:GetPlayers()) do
 		task.spawn(onPlayerAdded, player)
 	end
