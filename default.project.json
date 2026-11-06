@@ -1,0 +1,41 @@
+{
+  "name": "BrainrotVsZombies",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "$path": "src/ServerScriptService"
+    },
+    "ReplicatedStorage": {
+      "$path": "src/ReplicatedStorage"
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "$path": "src/StarterPlayer/StarterPlayerScripts"
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "Gravity": 196.2
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "Future"
+      }
+    },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "MobModels": {
+        "$className": "Folder",
+        "Defenders": {
+          "$className": "Folder"
+        },
+        "Enemies": {
+          "$className": "Folder"
+        }
+      }
+    }
+  }
+}
