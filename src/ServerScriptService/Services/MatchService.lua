@@ -86,7 +86,9 @@ local function leave(player)
   end
   for _,tile in ipairs(toRemove) do Placement.DestroyUnit(tile) end
  end
- setRole(player,"Lobby")
+ -- Only send people home who were actually on the lawn; cancelling a queue
+ -- while exploring the lobby shouldn't teleport you back to spawn.
+ if role or player:GetAttribute("MatchRole")~="Lobby" then setRole(player,"Lobby") end
  broadcast()
 end
 local function candidates()

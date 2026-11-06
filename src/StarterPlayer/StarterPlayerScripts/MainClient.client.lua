@@ -231,7 +231,7 @@ local function act(position,right)
  elseif tool=="Upgrade" then
   task.spawn(function()
    local ok,result=pcall(function() return remotes.RequestUpgradeUnit:InvokeServer({tileId=tileId}) end)
-   if ok and result then flash(result.success and "Defender upgraded to level "..result.newLevel or result.error,result.success and palette.Green or palette.Red) end
+   if ok and result then flash(if result.success then "Defender upgraded to level "..result.newLevel else ({InsufficientAura="Not enough Aura to upgrade.",MaxLevel="Already at max level.",NotOwner="That defender belongs to a teammate.",NoUnitOnTile="No defender on that tile."})[result.error] or tostring(result.error),result.success and palette.Green or palette.Red) end
   end)
  elseif selected then remotes.RequestPlaceUnit:FireServer({tileId=tileId,unitId=selected}) end
 end
@@ -289,7 +289,8 @@ remotes.LobbyUpdated.OnClientEvent:Connect(updateQueue)
 remotes.ActionFeedback.OnClientEvent:Connect(function(data)
  if data.UnitId and data.Success then cooldowns[data.UnitId]=os.clock()+(data.Cooldown or 0) end
  if data.EnemyId and data.Success then cooldowns[data.EnemyId]=os.clock()+(data.Cooldown or 0) end
- if data.Message then flash(data.Message,data.Success and palette.Green or palette.Red) end
+ local friendly={TileOccupied="That tile already has a defender.",InsufficientAura="Not enough Aura yet.",TileNotPlaceable="Defenders can't stand on the edge rows.",BadTileId="Pick a lawn tile.",TileNotFound="Pick a lawn tile.",MaxLevel="Already at max level.",NotOwner="That defender belongs to a teammate.",NoUnitOnTile="No defender on that tile."}
+ if data.Message then flash(friendly[data.Message] or data.Message,data.Success and palette.Green or palette.Red) end
 end)
 remotes.WaveStarted.OnClientEvent:Connect(function(data) if role=="Defender" then flash("WAVE "..data.Wave.." • Hold the garden",palette.Gold) end end)
 remotes.MatchEnded.OnClientEvent:Connect(function(data)
